@@ -8,6 +8,8 @@ function Reports() {
     const [records, setRecords] = useState([]);
     const [loading, setLoading] = useState(true);
 
+    const gstRates = [0, 5, 12, 18];
+
     async function loadRecords() {
         setLoading(true);
 
@@ -44,18 +46,8 @@ function Reports() {
         loadRecords();
     }, []);
 
-    const totals = records.reduce(
-        (sum, record) => ({
-            net: sum.net + Number(record.net_invoice_value || 0),
-            cgst: sum.cgst + Number(record.cgst_amount || 0),
-            sgst: sum.sgst + Number(record.sgst_amount || 0),
-            gross: sum.gross + Number(record.total_gross_value || 0)
-        }),
-        { net: 0, cgst: 0, sgst: 0, gross: 0 }
-    );
-
     const money = (value) =>
-        Number(value).toFixed(2);
+        Number(value || 0).toFixed(2);
 
     const formatDate = (date) => {
         if (!date) return "";
@@ -63,11 +55,36 @@ function Reports() {
         return `${day}-${month}-${year}`;
     };
 
-    function downloadPDF() {
-        if (records.length === 0) {
-            alert("No GST records available to download.");
+    // Get records belonging to a particular GST percentage
+    function getCategoryRecords(rate) {
+        return records.filter(
+            (record) => Number(record.gst_percentage) === rate
+        );
+    }
+
+    // Calculate totals for each GST category
+    function getCategoryTotals(categoryRecords) {
+        return categoryRecords.reduce(
+            (sum, record) => ({
+                net: sum.net + Number(record.net_invoice_value || 0),
+                cgst: sum.cgst + Number(record.cgst_amount || 0),
+                sgst: sum.sgst + Number(record.sgst_amount || 0),
+                gross: sum.gross + Number(record.total_gross_value || 0)
+            }),
+            { net: 0, cgst: 0, sgst: 0, gross: 0 }
+        );
+    }
+
+    // Download PDF for one GST category
+    function downloadCategoryPDF(rate) {
+        const categoryRecords = getCategoryRecords(rate);
+
+        if (categoryRecords.length === 0) {
+            alert(`No ${rate}% GST records available.`);
             return;
         }
+
+        const totals = getCategoryTotals(categoryRecords);
 
         const doc = new jsPDF("landscape");
 
@@ -75,41 +92,43 @@ function Reports() {
         doc.text("GST MANAGEMENT SYSTEM", 14, 15);
 
         doc.setFontSize(14);
-        doc.text("GST Records Report", 14, 24);
+        doc.text(`${rate}% GST Records Report`, 14, 24);
 
         doc.setFontSize(10);
+
         doc.text(
-            `Total Records: ${records.length}`,
+            `Total Records: ${categoryRecords.length}`,
             14,
-            33
+            34
         );
 
         doc.text(
             `Net Value: Rs. ${money(totals.net)}`,
             14,
-            40
+            42
         );
 
         doc.text(
             `Total CGST: Rs. ${money(totals.cgst)}`,
-            110,
-            40
+            100,
+            42
         );
 
         doc.text(
             `Total SGST: Rs. ${money(totals.sgst)}`,
-            205,
-            40
+            190,
+            42
         );
 
         doc.text(
             `Gross Value: Rs. ${money(totals.gross)}`,
             14,
-            47
+            50
         );
 
         autoTable(doc, {
-            startY: 55,
+            startY: 58,
+
             head: [[
                 "S.No.",
                 "Dealer Name",
@@ -124,14 +143,14 @@ function Reports() {
                 "Place of Supply"
             ]],
 
-            body: records.map((record, index) => [
+            body: categoryRecords.map((record, index) => [
                 index + 1,
                 record.dealers?.dealer_name || "N/A",
                 record.dealers?.gst_number || "N/A",
                 formatDate(record.invoice_date),
                 record.invoice_number,
                 money(record.net_invoice_value),
-                `${record.gst_percentage}%`,
+                `${rate}%`,
                 money(record.cgst_amount),
                 money(record.sgst_amount),
                 money(record.total_gross_value),
@@ -153,70 +172,150 @@ function Reports() {
             }
         });
 
-        doc.save("GST_Records_Report.pdf");
+        doc.save(`GST_Report_${rate}_Percent.pdf`);
     }
 
     return (
-        <div className="gst-records-page">
+        <div className="reports-page">
 
-            
+            <main className="reports-content">
 
-            <main className="gst-records-content">
-
-                <h2>Reports</h2>
-
-                <p className="subtitle">
-                    View and download your GST reports
-                </p>
-
-                <div className="gst-form-card">
-
-                    <h3>GST Summary</h3>
-
-                    {loading ? (
-                        <p>Loading GST summary...</p>
-                    ) : (
-                        <>
-                            <p>Total GST Records: {records.length}</p>
-                            <p>Net Invoice Value: Rs. {money(totals.net)}</p>
-                            <p>Total CGST: Rs. {money(totals.cgst)}</p>
-                            <p>Total SGST: Rs. {money(totals.sgst)}</p>
-                            <p>
-                                Total GST: Rs. {money(totals.cgst + totals.sgst)}
-                            </p>
-                            <p>
-                                Gross Invoice Value: Rs. {money(totals.gross)}
-                            </p>
-                        </>
-                    )}
-
-                </div>
-
-                <div className="gst-form-card">
-
-                    <h3>Saved GST Records Report</h3>
-
-                    <p>
-                        Download all your saved GST invoices
-                        as a PDF document.
-                    </p>
-
-                    <button
-                        className="gst-save-button"
-                        onClick={downloadPDF}
-                        disabled={loading || records.length === 0}
-                    >
-                        Download PDF
-                    </button>
+                <div className="reports-heading">
+                    <div>
+                        <h2>GST Reports</h2>
+                        <p className="subtitle">
+                            View and download GST reports categorized
+                            by tax percentage.
+                        </p>
+                    </div>
 
                     <button
                         className="gst-reset-button"
                         onClick={loadRecords}
                         disabled={loading}
                     >
-                        {loading ? "Loading..." : "Refresh Records"}
+                        {loading ? "Loading..." : "↻ Refresh Reports"}
                     </button>
+                </div>
 
+                <div className="reports-overview">
+                    <div className="reports-overview-icon">
+                        📊
+                    </div>
+
+                    <div>
+                        <p>Total Saved GST Invoices</p>
+                        <h2>
+                            {loading ? "..." : records.length}
+                        </h2>
+                        <span>
+                            All GST categories combined
+                        </span>
+                    </div>
+                </div>
+
+                <div className="gst-category-grid">
+
+                    {gstRates.map((rate) => {
+                        const categoryRecords =
+                            getCategoryRecords(rate);
+
+                        const totals =
+                            getCategoryTotals(categoryRecords);
+
+                        return (
+                            <div
+                                className="gst-category-card"
+                                key={rate}
+                            >
+
+                                <div className="category-card-header">
+                                    <div>
+                                        <span className="category-label">
+                                            GST CATEGORY
+                                        </span>
+
+                                        <h3>{rate}% GST</h3>
+                                    </div>
+
+                                    <div className="category-percentage">
+                                        {rate}%
+                                    </div>
+                                </div>
+
+                                {loading ? (
+                                    <p className="category-loading">
+                                        Loading records...
+                                    </p>
+                                ) : (
+                                    <>
+                                        <div className="category-count">
+                                            <strong>
+                                                {categoryRecords.length}
+                                            </strong>
+                                            <span>Invoices saved</span>
+                                        </div>
+
+                                        <div className="category-details">
+
+                                            <div>
+                                                <span>Net Value</span>
+                                                <strong>
+                                                    Rs. {money(totals.net)}
+                                                </strong>
+                                            </div>
+
+                                            <div>
+                                                <span>CGST</span>
+                                                <strong>
+                                                    Rs. {money(totals.cgst)}
+                                                </strong>
+                                            </div>
+
+                                            <div>
+                                                <span>SGST</span>
+                                                <strong>
+                                                    Rs. {money(totals.sgst)}
+                                                </strong>
+                                            </div>
+
+                                            <div className="category-gross">
+                                                <span>Gross Value</span>
+                                                <strong>
+                                                    Rs. {money(totals.gross)}
+                                                </strong>
+                                            </div>
+
+                                        </div>
+
+                                        <button
+                                            className="category-download-button"
+                                            onClick={() =>
+                                                downloadCategoryPDF(rate)
+                                            }
+                                            disabled={
+                                                categoryRecords.length === 0
+                                            }
+                                        >
+                                            ↓ Download {rate}% PDF
+                                        </button>
+                                    </>
+                                )}
+
+                            </div>
+                        );
+                    })}
+
+                </div>
+
+                <div className="reports-note">
+                    <span>ℹ</span>
+                    <p>
+                        Each PDF contains only invoices belonging to
+                        its selected GST percentage. New saved invoices
+                        will automatically appear in the corresponding
+                        category after refreshing the reports.
+                    </p>
                 </div>
 
             </main>

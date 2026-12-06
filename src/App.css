@@ -214,7 +214,7 @@ button:disabled {
 .main-area {
     flex: 1;
     min-width: 0;
-    margin-left: 255px;
+    margin-left: 163px;
 }
 
 .topbar {
@@ -1067,3 +1067,562 @@ section.dashboard-cards {
         padding: 19px;
     }
 }
+
+/* =========================================
+   GST CATEGORY REPORTS
+========================================= */
+
+.reports-page {
+    width: 100%;
+}
+
+.reports-content {
+    max-width: 1450px;
+    margin: auto;
+}
+
+.reports-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    margin-bottom: 24px;
+}
+
+.reports-heading h2 {
+    color: var(--navy);
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 25px;
+    font-weight: 800;
+}
+
+.reports-heading .subtitle {
+    margin-bottom: 0;
+}
+
+.reports-overview {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding: 23px 27px;
+    background: linear-gradient(110deg, #173c70, #286bd0);
+    border-radius: 15px;
+    color: white;
+    margin-bottom: 25px;
+    box-shadow: 0 9px 25px rgba(37, 99, 235, 0.15);
+}
+
+.reports-overview-icon {
+    width: 55px;
+    height: 55px;
+    display: grid;
+    place-items: center;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.15);
+    font-size: 27px;
+}
+
+.reports-overview p {
+    font-size: 12px;
+    color: #d8e7ff;
+}
+
+.reports-overview h2 {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 29px;
+    margin: 4px 0;
+}
+
+.reports-overview span {
+    font-size: 10px;
+    color: #c2d8fa;
+}
+
+.gst-category-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 21px;
+}
+
+.gst-category-card {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 23px;
+    box-shadow: var(--shadow);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.gst-category-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 13px 30px rgba(27, 55, 95, 0.1);
+}
+
+.category-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 17px;
+    border-bottom: 1px solid var(--border);
+}
+
+.category-label {
+    color: #91a0b6;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+}
+
+.category-card-header h3 {
+    margin-top: 5px;
+    color: var(--navy);
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 22px;
+    font-weight: 800;
+}
+
+.category-percentage {
+    width: 48px;
+    height: 48px;
+    border-radius: 13px;
+    background: #eaf1ff;
+    color: #2865c2;
+    display: grid;
+    place-items: center;
+    font-size: 15px;
+    font-weight: 800;
+}
+
+.category-count {
+    display: flex;
+    align-items: baseline;
+    gap: 9px;
+    margin: 20px 0;
+}
+
+.category-count strong {
+    color: var(--navy);
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 29px;
+}
+
+.category-count span {
+    color: var(--muted);
+    font-size: 11px;
+}
+
+.category-details {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.category-details > div {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 12px;
+    background: #f7f9fd;
+    border-radius: 9px;
+}
+
+.category-details span {
+    color: #8392a8;
+    font-size: 10px;
+}
+
+.category-details strong {
+    color: #354c6c;
+    font-size: 12px;
+}
+
+.category-details .category-gross {
+    background: #eaf2ff;
+    grid-column: span 2;
+}
+
+.category-details .category-gross strong {
+    color: #2059ad;
+    font-size: 16px;
+}
+
+.category-download-button {
+    width: 100%;
+    margin-top: 19px;
+    min-height: 43px;
+    border: none;
+    border-radius: 9px;
+    background: var(--primary);
+    color: white;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.category-download-button:hover:not(:disabled) {
+    background: var(--primary-dark);
+    transform: translateY(-2px);
+}
+
+.category-download-button:disabled {
+    background: #e5eaf1;
+    color: #9aa7b8;
+}
+
+.category-loading {
+    padding: 35px 0;
+    color: var(--muted);
+    font-size: 12px;
+    text-align: center;
+}
+
+.reports-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 11px;
+    margin-top: 23px;
+    padding: 16px;
+    border-radius: 10px;
+    background: #eef5ff;
+    color: #536d91;
+    font-size: 11px;
+    line-height: 1.7;
+}
+
+.reports-note span {
+    font-size: 16px;
+    color: #2865c2;
+    font-weight: 800;
+}
+
+@media (max-width: 760px) {
+    .gst-category-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 520px) {
+    .reports-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .reports-heading h2 {
+        font-size: 21px;
+    }
+
+    .reports-overview {
+        padding: 18px;
+    }
+
+    .gst-category-card {
+        padding: 18px;
+    }
+}
+
+/* =========================================
+   GST RECORDS PAGE - PREMIUM STYLING
+========================================= */
+
+.gst-records-page {
+    padding: 30px 40px;
+    color: #1e293b;
+    background: #f4f7fb;
+    min-height: 100vh;
+}
+
+.custom-style{
+    padding: 0px;
+    min-width: 1070px;
+    margin-left: -74px;
+}
+
+.gst-records-page h2 {
+    color: #0A3D62;
+    font-size: 26px;
+    font-weight: 700;
+    margin-bottom: 25px;
+}
+
+.gst-records-page h3 {
+    color: #0A3D62;
+    font-size: 20px;
+    font-weight: 700;
+}
+
+/* FORM CARD */
+
+.gst-records-page .form-container {
+    background: #ffffff;
+    margin-top: 25px;
+    padding: 30px;
+    border-radius: 12px;
+    box-shadow: 0 4px 18px rgba(15, 44, 75, 0.08);
+    border: 1px solid #e5edf5;
+}
+
+.gst-records-page .form-container h3 {
+    margin-bottom: 25px;
+}
+
+/* FORM GRID */
+
+.gst-records-page .form-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 22px;
+}
+
+.gst-records-page .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+}
+
+.gst-records-page .form-group label {
+    font-size: 14px;
+    font-weight: 600;
+    color: #334155;
+}
+
+.gst-records-page .form-group input,
+.gst-records-page .form-group select {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1px solid #d1dbe6;
+    border-radius: 7px;
+    background: #ffffff;
+    color: #334155;
+    font-size: 14px;
+    outline: none;
+    transition: 0.25s ease;
+    box-sizing: border-box;
+}
+
+.gst-records-page .form-group input:focus,
+.gst-records-page .form-group select:focus {
+    border-color: #0A3D62;
+    box-shadow: 0 0 0 3px rgba(10, 61, 98, 0.10);
+}
+
+.gst-records-page .form-group input[readonly] {
+    background: #f0f6fb;
+    color: #475569;
+}
+
+/* FORM BUTTONS */
+
+.gst-records-page .form-buttons {
+    display: flex;
+    gap: 14px;
+    margin-top: 28px;
+}
+
+.gst-records-page .form-buttons button {
+    padding: 12px 25px;
+    border: none;
+    border-radius: 7px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.25s ease;
+}
+
+.gst-records-page .form-buttons button:first-child {
+    background: #0A3D62;
+    color: white;
+}
+
+.gst-records-page .form-buttons button:first-child:hover {
+    background: #075985;
+    transform: translateY(-2px);
+}
+
+.gst-records-page .form-buttons button:last-child {
+    background: #e8eef5;
+    color: #334155;
+}
+
+.gst-records-page .form-buttons button:last-child:hover {
+    background: #d5e0eb;
+}
+
+.gst-records-page .form-buttons button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+}
+
+/* SAVED RECORDS */
+
+.gst-records-page .saved-records-section {
+    margin-top: 40px;
+}
+
+.gst-records-page .saved-records-section > h2 {
+    margin-bottom: 25px;
+}
+
+/* GST CATEGORY CARDS */
+
+.gst-records-page .gst-categories-container {
+    display: flex;
+    flex-direction: column;
+    gap: 25px;
+}
+
+.gst-records-page .gst-rate-section {
+    background: #ffffff;
+    border-radius: 12px;
+    padding: 25px;
+    border: 1px solid #e2eaf2;
+    box-shadow: 0 4px 15px rgba(15, 44, 75, 0.06);
+    transition: 0.25s ease;
+}
+
+.gst-records-page .gst-rate-section:hover {
+    box-shadow: 0 7px 22px rgba(15, 44, 75, 0.10);
+}
+
+.gst-records-page .gst-rate-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 2px solid #eaf0f6;
+    padding-bottom: 15px;
+    margin-bottom: 20px;
+}
+
+.gst-records-page .gst-rate-header h3 {
+    margin: 0;
+    font-size: 19px;
+}
+
+/* EMPTY CATEGORY */
+
+.gst-records-page .gst-empty-category {
+    text-align: center;
+    padding: 25px;
+    color: #64748b;
+    background: #f8fafc;
+    border: 1px dashed #cbd5e1;
+    border-radius: 8px;
+    font-size: 14px;
+}
+
+/* TABLE */
+
+.gst-records-page .table-container {
+    width: 100%;
+    overflow-x: auto;
+    border-radius: 8px;
+}
+
+.gst-records-page .table-container table {
+    width: 100%;
+    min-width: 1100px;
+    border-collapse: collapse;
+    background: white;
+}
+
+.gst-records-page .table-container table thead {
+    background: #0A3D62;
+    color: white;
+}
+
+.gst-records-page .table-container table th {
+    padding: 15px 13px;
+    text-align: left;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.gst-records-page .table-container table td {
+    padding: 13px;
+    border-bottom: 1px solid #e8edf3;
+    color: #334155;
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+.gst-records-page .table-container table tbody tr {
+    transition: background 0.2s ease;
+}
+
+.gst-records-page .table-container table tbody tr:hover {
+    background: #f0f6fb;
+}
+
+.gst-records-page .table-container table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+/* TABLE ACTION BUTTONS */
+
+.gst-records-page .table-container table td button {
+    padding: 7px 13px;
+    margin-right: 7px;
+    border: none;
+    border-radius: 5px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.gst-records-page .table-container table td button:first-child {
+    background: #e0f2fe;
+    color: #0369a1;
+}
+
+.gst-records-page .table-container table td button:first-child:hover {
+    background: #bae6fd;
+}
+
+.gst-records-page .table-container table td button:last-child {
+    background: #fee2e2;
+    color: #dc2626;
+}
+
+.gst-records-page .table-container table td button:last-child:hover {
+    background: #fecaca;
+}
+
+/* RESPONSIVE DESIGN */
+
+@media (max-width: 900px) {
+    .gst-records-page {
+        padding: 25px;
+    }
+
+    .gst-records-page .form-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 600px) {
+    .gst-records-page {
+        padding: 20px 15px;
+    }
+
+    .gst-records-page .form-container {
+        padding: 20px 15px;
+    }
+
+    .gst-records-page .form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .gst-records-page .gst-rate-section {
+        padding: 15px;
+    }
+
+    .gst-records-page .form-buttons {
+        flex-direction: column;
+    }
+
+    .gst-records-page .form-buttons button {
+        width: 100%;
+    }
+}
+

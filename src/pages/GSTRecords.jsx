@@ -3,7 +3,6 @@ import { useEffect, useState } from "react";
 import { supabase } from "../supabaseClient";
 
 function GSTRecords() {
-
     const [dealers, setDealers] = useState([]);
     const [records, setRecords] = useState([]);
 
@@ -13,108 +12,137 @@ function GSTRecords() {
     const [netInvoiceValue, setNetInvoiceValue] = useState("");
     const [gstPercentage, setGstPercentage] = useState("18");
 
+    const [editingId, setEditingId] = useState(null);
     const [loading, setLoading] = useState(false);
-    const [recordsLoading, setRecordsLoading] = useState(false);
-    const [editingRecordId, setEditingRecordId] = useState(null);
-    const [deletingRecordId, setDeletingRecordId] = useState(null);
 
-    const selectedDealer = dealers.find(
-        (dealer) => String(dealer.id) === selectedDealerId
-    );
+    const gstRates = [0, 5, 12, 18];
 
-    // GST calculations
-    const netValue = Number(netInvoiceValue) || 0;
+    // Calculate GST amounts
+    const netAmount = Number(netInvoiceValue) || 0;
     const gstRate = Number(gstPercentage);
 
-    const totalGST = netValue * gstRate / 100;
+    const totalGST = (netAmount * gstRate) / 100;
+    const sgstAmount = totalGST / 2;
+    const cgstAmount = totalGST / 2;
+    const grossAmount = netAmount + totalGST;
 
-    const sgstAmount = Math.round((totalGST / 2) * 100) / 100;
-    const cgstAmount = Math.round((totalGST / 2) * 100) / 100;
+    // Fetch dealers and GST records
+    useEffect(() => {
+        fetchDealers();
+        fetchRecords();
+    }, []);
 
-    const totalGrossValue =
-        Math.round((netValue + sgstAmount + cgstAmount) * 100) / 100;
-
-    // Date format DD-MM-YYYY
-    function formatDate(date) {
-        if (!date) return "";
-
-        const [year, month, day] = date.split("-");
-
-        return `${day}-${month}-${year}`;
-    }
-
-    // Load dealers
-    async function loadDealers() {
-
+    async function fetchDealers() {
         const { data, error } = await supabase
             .from("dealers")
-            .select("id, dealer_name, gst_number, place_of_supply")
+            .select("*")
             .order("dealer_name");
 
         if (error) {
-            alert("Unable to load dealers: " + error.message);
+            alert("Error fetching dealers: " + error.message);
             return;
         }
 
         setDealers(data || []);
     }
 
-    // Load GST records
-    async function loadRecords() {
-
-        setRecordsLoading(true);
-
+    async function fetchRecords() {
         const { data, error } = await supabase
             .from("gst_records")
             .select(`
-                id,
-                dealer_id,
-                invoice_date,
-                invoice_number,
-                net_invoice_value,
-                gst_percentage,
-                sgst_amount,
-                cgst_amount,
-                total_gross_value,
+                *,
                 dealers (
                     dealer_name,
                     gst_number,
                     place_of_supply
                 )
             `)
-            .order("invoice_date", { ascending: false });
-
-        setRecordsLoading(false);
+            .order("id", { ascending: false });
 
         if (error) {
-            alert("Unable to load GST records: " + error.message);
+            alert("Error fetching GST records: " + error.message);
             return;
         }
 
         setRecords(data || []);
     }
 
-    useEffect(() => {
-        loadDealers();
-        loadRecords();
-    }, []);
+    // Get records according to GST percentage
+    function getCategoryRecords(rate) {
+        return records.filter(
+            (record) => Number(record.gst_percentage) === rate
+        );
+    }
 
     // Reset form
     function resetForm() {
-
         setSelectedDealerId("");
         setInvoiceDate("");
         setInvoiceNumber("");
         setNetInvoiceValue("");
         setGstPercentage("18");
-        setEditingRecordId(null);
+        setEditingId(null);
     }
 
-    // Edit record
-    function editRecord(record) {
+    // Save or update GST record
+    async function handleSave() {
+        if (
+            !selectedDealerId ||
+            !invoiceDate ||
+            !invoiceNumber.trim() ||
+            netInvoiceValue === "" ||
+            Number(netInvoiceValue) < 0
+        ) {
+            alert("Please fill all the fields correctly.");
+            return;
+        }
 
-        setEditingRecordId(record.id);
+        setLoading(true);
 
+        const recordData = {
+            dealer_id: selectedDealerId,
+            invoice_date: invoiceDate,
+            invoice_number: invoiceNumber.trim(),
+            net_invoice_value: netAmount,
+            gst_percentage: gstRate,
+            sgst_amount: sgstAmount,
+            cgst_amount: cgstAmount,
+            total_gross_value: grossAmount
+        };
+
+        let result;
+
+        if (editingId) {
+            result = await supabase
+                .from("gst_records")
+                .update(recordData)
+                .eq("id", editingId);
+        } else {
+            result = await supabase
+                .from("gst_records")
+                .insert([recordData]);
+        }
+
+        setLoading(false);
+
+        if (result.error) {
+            alert("Error saving GST record: " + result.error.message);
+            return;
+        }
+
+        alert(
+            editingId
+                ? "GST record updated successfully!"
+                : "GST record saved successfully!"
+        );
+
+        resetForm();
+        fetchRecords();
+    }
+
+    // Edit GST record
+    function handleEdit(record) {
+        setEditingId(record.id);
         setSelectedDealerId(String(record.dealer_id));
         setInvoiceDate(record.invoice_date);
         setInvoiceNumber(record.invoice_number);
@@ -127,430 +155,348 @@ function GSTRecords() {
         });
     }
 
-    // Save or update record
-    async function saveRecord() {
-
-        if (
-            !selectedDealerId ||
-            !invoiceDate ||
-            !invoiceNumber.trim() ||
-            !netInvoiceValue
-        ) {
-            alert("Please fill in all mandatory fields.");
-            return;
-        }
-
-        if (!Number.isFinite(netValue) || netValue <= 0) {
-            alert("Net invoice value must be greater than zero.");
-            return;
-        }
-
-        if (![0, 5, 12, 18].includes(gstRate)) {
-            alert("Please select a valid GST percentage.");
-            return;
-        }
-
-        setLoading(true);
-
-        const recordData = {
-            dealer_id: Number(selectedDealerId),
-            invoice_date: invoiceDate,
-            invoice_number: invoiceNumber.trim(),
-            net_invoice_value: netValue,
-            gst_percentage: gstRate,
-            sgst_amount: sgstAmount,
-            cgst_amount: cgstAmount,
-            total_gross_value: totalGrossValue
-        };
-
-        let error;
-
-        if (editingRecordId !== null) {
-
-            const result = await supabase
-                .from("gst_records")
-                .update(recordData)
-                .eq("id", editingRecordId);
-
-            error = result.error;
-
-        } else {
-
-            const result = await supabase
-                .from("gst_records")
-                .insert(recordData);
-
-            error = result.error;
-        }
-
-        setLoading(false);
-
-        if (error) {
-            alert("Unable to save record: " + error.message);
-            return;
-        }
-
-        alert(
-            editingRecordId !== null
-                ? "GST Record updated successfully!"
-                : "GST Record saved successfully!"
+    // Delete GST record
+    async function handleDelete(id) {
+        const confirmDelete = window.confirm(
+            "Are you sure you want to delete this GST record?"
         );
 
-        resetForm();
-        await loadRecords();
-    }
-
-    // Delete record
-    async function deleteRecord(record) {
-
-        const confirmed = window.confirm(
-            `Are you sure you want to delete invoice ${record.invoice_number}? This action cannot be undone.`
-        );
-
-        if (!confirmed) return;
-
-        setDeletingRecordId(record.id);
+        if (!confirmDelete) return;
 
         const { error } = await supabase
             .from("gst_records")
             .delete()
-            .eq("id", record.id);
-
-        setDeletingRecordId(null);
+            .eq("id", id);
 
         if (error) {
-            alert("Unable to delete record: " + error.message);
+            alert("Error deleting GST record: " + error.message);
             return;
         }
 
-        // Reset form if the deleted record was being edited
-        if (editingRecordId === record.id) {
-            resetForm();
-        }
+        alert("GST record deleted successfully!");
+        fetchRecords();
+    }
 
-        alert("GST Record deleted successfully!");
-
-        await loadRecords();
+    // Format currency
+    function formatAmount(amount) {
+        return Number(amount || 0).toFixed(2);
     }
 
     return (
-        <div className="gst-records-page">
+        <div className="gst-records-page custom-style">
 
-            
+            <h2>GST Records Management</h2>
 
-            <main className="gst-records-content">
+            {/* GST Record Form */}
+            <div className="form-container">
 
-                <h2>GST Records Entry</h2>
+                <h3>
+                    {editingId ? "Edit GST Record" : "Add GST Record"}
+                </h3>
 
-                <p className="subtitle">
-                    Enter and manage your GST transaction details
-                </p>
+                <div className="form-grid">
 
-                {/* GST Entry Form */}
+                    <div className="form-group">
+                        <label>Select Dealer</label>
 
-                <div className="gst-form-card">
+                        <select
+                            value={selectedDealerId}
+                            onChange={(e) =>
+                                setSelectedDealerId(e.target.value)
+                            }
+                        >
+                            <option value="">Select Dealer</option>
 
-                    <h3>
-                        {editingRecordId !== null
-                            ? "Edit GST Record"
-                            : "New GST Record"}
-                    </h3>
+                            {dealers.map((dealer) => (
+                                <option
+                                    key={dealer.id}
+                                    value={dealer.id}
+                                >
+                                    {dealer.dealer_name}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
 
-                    <div className="gst-form-grid">
+                    <div className="form-group">
+                        <label>GST Number</label>
 
-                        <div className="gst-input-group">
-                            <label>Select Dealer *</label>
+                        <input
+                            type="text"
+                            value={
+                                dealers.find(
+                                    (dealer) =>
+                                        String(dealer.id) === selectedDealerId
+                                )?.gst_number || ""
+                            }
+                            readOnly
+                        />
+                    </div>
 
-                            <select
-                                value={selectedDealerId}
-                                onChange={(e) =>
-                                    setSelectedDealerId(e.target.value)
-                                }
-                            >
-                                <option value="">Choose a dealer</option>
+                    <div className="form-group">
+                        <label>Place of Supply</label>
 
-                                {dealers.map((dealer) => (
-                                    <option
-                                        key={dealer.id}
-                                        value={dealer.id}
-                                    >
-                                        {dealer.dealer_name}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
+                        <input
+                            type="text"
+                            value={
+                                dealers.find(
+                                    (dealer) =>
+                                        String(dealer.id) === selectedDealerId
+                                )?.place_of_supply || ""
+                            }
+                            readOnly
+                        />
+                    </div>
 
-                        <div className="gst-input-group">
-                            <label>GST Number</label>
-
-                            <input
-                                type="text"
-                                value={selectedDealer?.gst_number || ""}
-                                readOnly
-                            />
-                        </div>
-
-                        <div className="gst-input-group">
-                            <label>Place of Supply</label>
-
-                            <input
-                                type="text"
-                                value={selectedDealer?.place_of_supply || ""}
-                                readOnly
-                            />
-                        </div>
-
-                        <div className="gst-input-group">
-                            <label>Invoice Date *</label>
+                    <div className="form-group">
+                        <label>Invoice Date</label>
 
                             <input
                                 type="date"
                                 value={invoiceDate}
                                 onChange={(e) =>
-                                    setInvoiceDate(e.target.value)
+                                setInvoiceDate(e.target.value)
                                 }
+                                onClick={(e) => e.target.showPicker()}
+                                required
                             />
-                        </div>
+                    </div>
 
-                        <div className="gst-input-group">
-                            <label>Invoice Number *</label>
+                    <div className="form-group">
+                        <label>Invoice / Bill Number</label>
 
-                            <input
-                                type="text"
-                                value={invoiceNumber}
-                                onChange={(e) =>
-                                    setInvoiceNumber(e.target.value)
-                                }
-                                placeholder="Enter invoice number"
-                            />
-                        </div>
+                        <input
+                            type="text"
+                            placeholder="Enter invoice number"
+                            value={invoiceNumber}
+                            onChange={(e) =>
+                                setInvoiceNumber(e.target.value)
+                            }
+                        />
+                    </div>
 
-                        <div className="gst-input-group">
-                            <label>Net Invoice Value (₹) *</label>
+                    <div className="form-group">
+                        <label>Net Invoice Value (Without GST)</label>
 
-                            <input
-                                type="number"
-                                min="0.01"
-                                step="0.01"
-                                value={netInvoiceValue}
-                                onChange={(e) =>
-                                    setNetInvoiceValue(e.target.value)
-                                }
-                                placeholder="Enter net invoice value"
-                            />
-                        </div>
+                        <input
+                            type="number"
+                            min="0"
+                            placeholder="Enter net invoice value"
+                            value={netInvoiceValue}
+                            onChange={(e) =>
+                                setNetInvoiceValue(e.target.value)
+                            }
+                        />
+                    </div>
 
-                        <div className="gst-input-group">
-                            <label>GST Percentage *</label>
+                    <div className="form-group">
+                        <label>GST Percentage</label>
 
-                            <select
-                                value={gstPercentage}
-                                onChange={(e) =>
-                                    setGstPercentage(e.target.value)
-                                }
+                        <select
+                            value={gstPercentage}
+                            onChange={(e) =>
+                                setGstPercentage(e.target.value)
+                            }
+                        >
+                            <option value="0">0%</option>
+                            <option value="5">5%</option>
+                            <option value="12">12%</option>
+                            <option value="18">18%</option>
+                        </select>
+                    </div>
+
+                    <div className="form-group">
+                        <label>SGST Amount</label>
+
+                        <input
+                            type="text"
+                            value={formatAmount(sgstAmount)}
+                            readOnly
+                        />
+                    </div>
+
+                    <div className="form-group">
+                        <label>CGST Amount</label>
+
+                        <input
+                            type="text"
+                            value={formatAmount(cgstAmount)}
+                            readOnly
+                        />
+                    </div>
+
+                    <div className="form-group">
+                        <label>Total Gross Value</label>
+
+                        <input
+                            type="text"
+                            value={formatAmount(grossAmount)}
+                            readOnly
+                        />
+                    </div>
+
+                </div>
+
+                <div className="form-buttons">
+
+                    <button
+                        onClick={handleSave}
+                        disabled={loading}
+                    >
+                        {loading
+                            ? "Saving..."
+                            : editingId
+                                ? "Update Record"
+                                : "Save Record"}
+                    </button>
+
+                    <button
+                        type="button"
+                        onClick={resetForm}
+                    >
+                        Reset
+                    </button>
+
+                </div>
+
+            </div>
+
+            {/* Saved GST Records - Categorized Tables */}
+            <div className="saved-records-section">
+
+                <h2>Saved GST Records</h2>
+
+                <div className="gst-categories-container">
+
+                    {gstRates.map((rate) => {
+                        const categoryRecords = getCategoryRecords(rate);
+
+                        return (
+                            <div
+                                className="gst-rate-section"
+                                key={rate}
                             >
-                                <option value="0">0%</option>
-                                <option value="5">5%</option>
-                                <option value="12">12%</option>
-                                <option value="18">18%</option>
-                            </select>
-                        </div>
 
-                        <div className="gst-input-group">
-                            <label>SGST Amount (₹)</label>
+                                <div className="gst-rate-header">
+                                    <h3>{rate}% GST Records</h3>
+                                </div>
 
-                            <input
-                                type="text"
-                                value={sgstAmount.toFixed(2)}
-                                readOnly
-                            />
-                        </div>
+                                {categoryRecords.length === 0 ? (
 
-                        <div className="gst-input-group">
-                            <label>CGST Amount (₹)</label>
+                                    <p className="gst-empty-category">
+                                        No {rate}% GST records found.
+                                    </p>
 
-                            <input
-                                type="text"
-                                value={cgstAmount.toFixed(2)}
-                                readOnly
-                            />
-                        </div>
+                                ) : (
 
-                    </div>
+                                    <div className="table-container">
 
-                    <div className="gst-total-card">
+                                        <table>
 
-                        <span>Total Gross Value</span>
+                                            <thead>
+                                                <tr>
+                                                    <th>S.No</th>
+                                                    <th>Dealer Name</th>
+                                                    <th>GST Number</th>
+                                                    <th>Date</th>
+                                                    <th>Invoice Number</th>
+                                                    <th>Net Invoice</th>
+                                                    <th>GST %</th>
+                                                    <th>SGST</th>
+                                                    <th>CGST</th>
+                                                    <th>Gross Value</th>
+                                                    <th>Place of Supply</th>
+                                                    <th>Actions</th>
+                                                </tr>
+                                            </thead>
 
-                        <h2>₹{totalGrossValue.toFixed(2)}</h2>
+                                            <tbody>
 
-                    </div>
+                                                {categoryRecords.map(
+                                                    (record, index) => (
 
-                    <div className="gst-form-buttons">
+                                                        <tr key={record.id}>
 
-                        <button
-                            className="gst-save-button"
-                            onClick={saveRecord}
-                            disabled={loading}
-                        >
-                            {loading
-                                ? "Saving..."
-                                : editingRecordId !== null
-                                    ? "Update Record"
-                                    : "Save Record"}
-                        </button>
+                                                            <td>{index + 1}</td>
 
-                        <button
-                            className="gst-reset-button"
-                            onClick={resetForm}
-                            disabled={loading}
-                        >
-                            {editingRecordId !== null
-                                ? "Cancel Edit"
-                                : "Reset Form"}
-                        </button>
+                                                            <td>
+                                                                {record.dealers?.dealer_name || "-"}
+                                                            </td>
 
-                    </div>
+                                                            <td>
+                                                                {record.dealers?.gst_number || "-"}
+                                                            </td>
 
-                </div>
+                                                            <td>
+                                                                {record.invoice_date}
+                                                            </td>
 
-                {/* Saved GST Records */}
+                                                            <td>
+                                                                {record.invoice_number}
+                                                            </td>
 
-                <div className="gst-records-list">
+                                                            <td>
+                                                                {formatAmount(record.net_invoice_value)}
+                                                            </td>
 
-                    <div className="gst-records-list-header">
+                                                            <td>
+                                                                {record.gst_percentage}%
+                                                            </td>
 
-                        <h3>Saved GST Records</h3>
+                                                            <td>
+                                                                {formatAmount(record.sgst_amount)}
+                                                            </td>
 
-                        <button
-                            onClick={loadRecords}
-                            disabled={recordsLoading}
-                        >
-                            {recordsLoading
-                                ? "Loading..."
-                                : "Refresh Records"}
-                        </button>
+                                                            <td>
+                                                                {formatAmount(record.cgst_amount)}
+                                                            </td>
 
-                    </div>
+                                                            <td>
+                                                                {formatAmount(record.total_gross_value)}
+                                                            </td>
 
-                    {recordsLoading ? (
+                                                            <td>
+                                                                {record.dealers?.place_of_supply || "-"}
+                                                            </td>
 
-                        <p>Loading GST records...</p>
+                                                            <td>
+                                                                <button
+                                                                    onClick={() =>
+                                                                        handleEdit(record)
+                                                                    }
+                                                                >
+                                                                    Edit
+                                                                </button>
 
-                    ) : records.length === 0 ? (
+                                                                <button
+                                                                    onClick={() =>
+                                                                        handleDelete(record.id)
+                                                                    }
+                                                                >
+                                                                    Delete
+                                                                </button>
+                                                            </td>
 
-                        <p>No GST records found.</p>
+                                                        </tr>
 
-                    ) : (
+                                                    )
+                                                )}
 
-                        <div className="gst-table-container">
+                                            </tbody>
 
-                            <table className="gst-table">
+                                        </table>
 
-                                <thead>
-                                    <tr>
-                                        <th>S.No.</th>
-                                        <th>Dealer Name</th>
-                                        <th>GST Number</th>
-                                        <th>Invoice Date</th>
-                                        <th>Invoice Number</th>
-                                        <th>Net Value (₹)</th>
-                                        <th>GST %</th>
-                                        <th>CGST (₹)</th>
-                                        <th>SGST (₹)</th>
-                                        <th>Gross Value (₹)</th>
-                                        <th>Place of Supply</th>
-                                        <th>Actions</th>
-                                    </tr>
-                                </thead>
+                                    </div>
 
-                                <tbody>
+                                )}
 
-                                    {records.map((record, index) => (
-
-                                        <tr key={record.id}>
-
-                                            <td>{index + 1}</td>
-
-                                            <td>
-                                                {record.dealers?.dealer_name || "N/A"}
-                                            </td>
-
-                                            <td>
-                                                {record.dealers?.gst_number || "N/A"}
-                                            </td>
-
-                                            <td>
-                                                {formatDate(record.invoice_date)}
-                                            </td>
-
-                                            <td>{record.invoice_number}</td>
-
-                                            <td>
-                                                ₹{Number(record.net_invoice_value).toFixed(2)}
-                                            </td>
-
-                                            <td>
-                                                {Number(record.gst_percentage)}%
-                                            </td>
-
-                                            <td>
-                                                ₹{Number(record.cgst_amount).toFixed(2)}
-                                            </td>
-
-                                            <td>
-                                                ₹{Number(record.sgst_amount).toFixed(2)}
-                                            </td>
-
-                                            <td>
-                                                <strong>
-                                                    ₹{Number(record.total_gross_value).toFixed(2)}
-                                                </strong>
-                                            </td>
-
-                                            <td>
-                                                {record.dealers?.place_of_supply || "N/A"}
-                                            </td>
-
-                                            <td>
-                                                <div className="gst-action-buttons">
-
-                                                    <button
-                                                        className="gst-edit-button"
-                                                        onClick={() => editRecord(record)}
-                                                        disabled={deletingRecordId !== null}
-                                                    >
-                                                        Edit
-                                                    </button>
-
-                                                    <button
-                                                        className="gst-delete-button"
-                                                        onClick={() => deleteRecord(record)}
-                                                        disabled={deletingRecordId !== null}
-                                                    >
-                                                        {deletingRecordId === record.id
-                                                            ? "Deleting..."
-                                                            : "Delete"}
-                                                    </button>
-
-                                                </div>
-                                            </td>
-
-                                        </tr>
-
-                                    ))}
-
-                                </tbody>
-
-                            </table>
-
-                        </div>
-
-                    )}
+                            </div>
+                        );
+                    })}
 
                 </div>
 
-            </main>
+            </div>
 
         </div>
     );
