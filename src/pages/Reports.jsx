@@ -7,12 +7,43 @@ import autoTable from "jspdf-autotable";
 function Reports() {
     const [records, setRecords] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [businessName, setBusinessName] = useState("GSTFlow");
 
     const gstRates = [0, 5, 12, 18];
 
+    
     async function loadRecords() {
         setLoading(true);
 
+        // Get logged-in user
+        const { data: { user }, error: authError } =
+            await supabase.auth.getUser();
+
+        if (authError || !user) {
+            alert("Unable to identify the logged-in user.");
+            setLoading(false);
+            return;
+        }
+
+        // Fetch registered business name
+        const { data: businessData, error: businessError } =
+            await supabase
+                .from("businesses")
+                .select("business_name")
+                .eq("owner_id", user.id)
+                .maybeSingle();
+
+        if (businessError) {
+            alert("Unable to load business name: " + businessError.message);
+            setLoading(false);
+            return;
+        }
+
+        if (businessData?.business_name) {
+            setBusinessName(businessData.business_name);
+        }
+
+        // Fetch GST records
         const { data, error } = await supabase
             .from("gst_records")
             .select(`
@@ -41,6 +72,7 @@ function Reports() {
 
         setLoading(false);
     }
+
 
     useEffect(() => {
         loadRecords();
@@ -89,7 +121,9 @@ function Reports() {
         const doc = new jsPDF("landscape");
 
         doc.setFontSize(18);
-        doc.text("GST MANAGEMENT SYSTEM", 14, 15);
+        doc.text(businessName, 14, 15, {
+            maxWidth: 270
+        });
 
         doc.setFontSize(14);
         doc.text(`${rate}% GST Records Report`, 14, 24);

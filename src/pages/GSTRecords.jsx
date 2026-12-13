@@ -10,7 +10,7 @@ function GSTRecords() {
     const [invoiceDate, setInvoiceDate] = useState("");
     const [invoiceNumber, setInvoiceNumber] = useState("");
     const [netInvoiceValue, setNetInvoiceValue] = useState("");
-    const [gstPercentage, setGstPercentage] = useState("18");
+    const [gstPercentage, setGstPercentage] = useState("0");
 
     const [editingId, setEditingId] = useState(null);
     const [loading, setLoading] = useState(false);
@@ -80,7 +80,7 @@ function GSTRecords() {
         setInvoiceDate("");
         setInvoiceNumber("");
         setNetInvoiceValue("");
-        setGstPercentage("18");
+        setGstPercentage("0");
         setEditingId(null);
     }
 
