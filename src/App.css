@@ -68,19 +68,63 @@ button:disabled {
     width: 100%;
 }
 
+
 .sidebar {
     width: 255px;
     min-width: 255px;
-    min-height: 100vh;
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+
     background: linear-gradient(180deg, #102746 0%, #142f53 100%);
     color: white;
+
     display: flex;
     flex-direction: column;
+
     padding: 28px 18px 20px;
+
     position: fixed;
-    inset: 0 auto 0 0;
+    top: 0;
+    left: 0;
     z-index: 20;
+
+    /* Enable vertical scrolling */
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
 }
+
+/* Sidebar scrollbar styling */
+.sidebar::-webkit-scrollbar {
+    width: 5px;
+}
+
+.sidebar::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.3);
+    border-radius: 10px;
+}
+
+.sidebar::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+/* Keep the logout section at the bottom */
+.sidebar-footer {
+    margin-top: auto;
+    flex-shrink: 0;
+
+    display: flex;
+    align-items: center;
+    gap: 11px;
+
+    padding: 15px 11px;
+
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    background: rgba(255, 255, 255, 0.055);
+    border-radius: 12px;
+}
+
 
 .sidebar-header {
     display: flex;
