@@ -262,7 +262,7 @@ function App() {
                         />
                     )}
 
-                    {page === "dealers" && <Dealers />}
+                    {page === "dealers" && <Dealers business={business} />}
 
                     {page === "gst-records" && <GSTRecords />}
 

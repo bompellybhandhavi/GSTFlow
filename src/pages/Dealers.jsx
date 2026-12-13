@@ -1,7 +1,8 @@
+
 import { useEffect, useState } from "react";
 import { supabase } from "../supabaseClient";
 
-function Dealers() {
+function Dealers({ business }) {
     const [dealerName, setDealerName] = useState("");
     const [gstNumber, setGstNumber] = useState("");
     const [placeOfSupply, setPlaceOfSupply] = useState("");
@@ -14,26 +15,47 @@ function Dealers() {
         gstNumber.trim() !== "" &&
         placeOfSupply.trim() !== "";
 
-    async function loadDealers() {
-        const { data, error } = await supabase
-            .from("dealers")
-            .select("*")
-            .order("id", { ascending: true });
+    // Load dealers belonging to the current business
+    useEffect(() => {
+        let active = true;
 
-        if (error) {
-            console.error("Error loading dealers:", error);
-            return;
+        async function loadDealers() {
+            if (!business?.id) {
+                setDealers([]);
+                return;
+            }
+
+            const { data, error } = await supabase
+                .from("dealers")
+                .select("*")
+                .eq("business_id", business.id)
+                .order("id", { ascending: true });
+
+            if (error) {
+                console.error("Error loading dealers:", error);
+                return;
+            }
+
+            if (active) {
+                setDealers(data || []);
+            }
         }
 
-        setDealers(data);
-    }
-
-    useEffect(() => {
         loadDealers();
-    }, []);
 
+        return () => {
+            active = false;
+        };
+    }, [business?.id]);
+
+    // Add new dealer
     async function addDealer() {
-        if (!isValid) return;
+        if (!isValid || !business?.id) return;
+        const { data: { user } } = await supabase.auth.getUser();
+
+        console.log("Logged-in user ID:", user?.id);
+        console.log("Business ID:", business?.id);
+        console.log("Business details:", business);
 
         const { data, error } = await supabase
             .from("dealers")
@@ -41,10 +63,12 @@ function Dealers() {
                 {
                     dealer_name: dealerName.trim(),
                     gst_number: gstNumber.trim(),
-                    place_of_supply: placeOfSupply.trim()
+                    place_of_supply: placeOfSupply.trim(),
+                    business_id: business.id
                 }
             ])
-            .select();
+            .select()
+            .single();
 
         if (error) {
             console.error("Supabase Error:", error);
@@ -52,13 +76,14 @@ function Dealers() {
             return;
         }
 
-        setDealers([...dealers, data[0]]);
+        setDealers((previous) => [...previous, data]);
 
         alert("Dealer added successfully!");
 
         clearForm();
     }
 
+    // Start editing dealer
     function startEdit(dealer) {
         setEditingId(dealer.id);
         setDealerName(dealer.dealer_name);
@@ -66,8 +91,9 @@ function Dealers() {
         setPlaceOfSupply(dealer.place_of_supply);
     }
 
+    // Update dealer
     async function updateDealer() {
-        if (!isValid) return;
+        if (!isValid || !business?.id) return;
 
         const { data, error } = await supabase
             .from("dealers")
@@ -77,7 +103,9 @@ function Dealers() {
                 place_of_supply: placeOfSupply.trim()
             })
             .eq("id", editingId)
-            .select();
+            .eq("business_id", business.id)
+            .select()
+            .single();
 
         if (error) {
             console.error("Supabase Error:", error);
@@ -85,9 +113,9 @@ function Dealers() {
             return;
         }
 
-        setDealers(
-            dealers.map((dealer) =>
-                dealer.id === editingId ? data[0] : dealer
+        setDealers((previous) =>
+            previous.map((dealer) =>
+                dealer.id === editingId ? data : dealer
             )
         );
 
@@ -96,6 +124,7 @@ function Dealers() {
         clearForm();
     }
 
+    // Delete dealer
     async function deleteDealer(id) {
         const confirmDelete = window.confirm(
             "Are you sure you want to delete this dealer?"
@@ -106,7 +135,8 @@ function Dealers() {
         const { error } = await supabase
             .from("dealers")
             .delete()
-            .eq("id", id);
+            .eq("id", id)
+            .eq("business_id", business.id);
 
         if (error) {
             console.error("Supabase Error:", error);
@@ -114,13 +144,18 @@ function Dealers() {
             return;
         }
 
-        setDealers(
-            dealers.filter((dealer) => dealer.id !== id)
+        setDealers((previous) =>
+            previous.filter((dealer) => dealer.id !== id)
         );
+
+        if (editingId === id) {
+            clearForm();
+        }
 
         alert("Dealer deleted successfully!");
     }
 
+    // Clear form
     function clearForm() {
         setDealerName("");
         setGstNumber("");
@@ -128,14 +163,23 @@ function Dealers() {
         setEditingId(null);
     }
 
+    if (!business?.id) {
+        return (
+            <div className="dealers-page">
+                <main className="dealers-content">
+                    <p>Business information is not available.</p>
+                </main>
+            </div>
+        );
+    }
+
     return (
         <div className="dealers-page">
-
-            
 
             <main className="dealers-content">
 
                 <h2>Dealer Details</h2>
+
                 <p className="subtitle">
                     Add and manage your dealer information
                 </p>
@@ -278,9 +322,7 @@ function Dealers() {
                                                 <button
                                                     className="delete-button"
                                                     onClick={() =>
-                                                        deleteDealer(
-                                                            dealer.id
-                                                        )
+                                                        deleteDealer(dealer.id)
                                                     }
                                                 >
                                                     Delete
